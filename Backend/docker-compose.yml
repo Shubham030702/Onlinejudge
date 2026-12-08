@@ -3,13 +3,21 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      
+
     container_name: Acecode_backend
 
     ports:
       - "8000:8000"
 
+    volumes:
+      - .:/app
+
     env_file:
       - .env
+
+    environment:
+      - PYTHONUNBUFFERED=1
+
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
     restart: unless-stopped

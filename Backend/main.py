@@ -5,11 +5,10 @@ import uvicorn
 
 from app.config import settings
 from app.database import close_db, connect_db
-from app.routes import auth, contest, problem
+from app.routes import auth, contest, problem, ai_evaluator
 from app.services.contest_scheduler import start_contest_cron, stop_contest_cron
 from app.services.redis_client import close_redis, connect_redis
 from app.session import MongoSessionMiddleware
-
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -36,7 +35,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(problem.router)
 app.include_router(contest.router)
-
+app.include_router(ai_evaluator.router)
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=settings.PORT, reload=True)

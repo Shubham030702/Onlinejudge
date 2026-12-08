@@ -6,7 +6,7 @@ import { faRightFromBracket, faUser } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
 
 function Navbar() {
-  const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:5000' : 'https://onlinejudge-2.onrender.com')
+  const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com')
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -41,7 +41,6 @@ function Navbar() {
           <Link to="/home" className={isActive('/home') ? 'active-link' : ''}>Home</Link>
           <Link to="/contest" className={isActive('/contest') ? 'active-link' : ''}>Contest</Link>
           <Link to="/Leaderboard" className={isActive('/Leaderboard') ? 'active-link' : ''}>Leaderboard</Link>
-          <Link to="/journey" className={isActive('/journey') ? 'active-link' : ''}>Journey</Link>
         </div>
       </div>
       <div className="nav-right">

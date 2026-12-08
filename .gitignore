@@ -7,6 +7,8 @@
 /Backend/node_modules/
 /Backend/.env
 
+.env
+
 # testing
 /coverage
 

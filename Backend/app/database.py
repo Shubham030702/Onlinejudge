@@ -11,6 +11,7 @@ _client: AsyncIOMotorClient | None = None
 
 async def connect_db() -> AsyncIOMotorDatabase:
     """Initialize the Motor MongoDB client and ensure indexes."""
+    
     global _client
     if _client is None:
         _client = AsyncIOMotorClient(
