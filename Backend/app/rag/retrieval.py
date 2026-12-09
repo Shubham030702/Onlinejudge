@@ -37,7 +37,7 @@ def store_embeddings(chunks, embeddings, collection):
     )
 
 
-def retrieve_documents(query: str, top_k: int = 3):
+def retrieve_documents(query: str, top_k: int = 3, max_distance = 0.55):
     embeddings = generate_embeddings([query]).tolist()
     collection = get_collection()
     results = collection.query(
@@ -47,13 +47,15 @@ def retrieve_documents(query: str, top_k: int = 3):
     )
     return results
 
+def build_context(results):
+    documents = results["documents"][0]
+    context = "\n\n---\n\n".join(documents)
+    return context
+
 if __name__ == "__main__":
     results = retrieve_documents(
         "How does Dijkstra's algorithm work?"
     )
-
-    for i in range(len(results["documents"][0])):
-        print("\n--- Result", i + 1, "---")
-        print("Document:", results["documents"][0][i])
-        print("Metadata:", results["metadatas"][0][i])
-        print("Distance:", results["distances"][0][i])
+    print(results)
+    # context = build_context(results)
+    # print(context)

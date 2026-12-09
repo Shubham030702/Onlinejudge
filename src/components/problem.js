@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCircleCheck, faCircleXmark, faClock, faCode, faVial } from '@fortawesome/free-solid-svg-icons';
+import { faCircleCheck, faCircleXmark, faClock, faCode, faVial, faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons';
 import './problem.css'
 import Editor from '@monaco-editor/react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -23,6 +23,9 @@ function Problems() {
   
   const [code,setCode] = useState(problemData ? problemData.boilerplate.cpp : "");
   const [loading, setLoading] = useState(false); 
+  const [aiAnalysis, setAiAnalysis] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState(null);
   const [view , setview] = useState('Description');
   const [userdata, setUserdata] = useState(null);
   const [solution, setsolution] = useState(null);
@@ -144,6 +147,39 @@ function Problems() {
     }
     setLoading(false)
   }
+
+  const hasCode = Boolean(code && code.trim().length > 0);
+
+  const analyseCode = async () => {
+    if (!hasCode || !problemData?._id) return;
+    setview('AI Analysis');
+    setAiError(null);
+    setAiAnalysis(null);
+    setAiLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/ai/evaluate`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          problem_id: problemData._id,
+          language: languageName,
+          code
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setAiError(result.detail || 'Code analysis failed.');
+      } else {
+        setAiAnalysis(result);
+      }
+    } catch (error) {
+      setAiError(error.message || 'Failed to reach AI evaluator.');
+    }
+    setAiLoading(false);
+  };
 
   const handleEditorDidMount = (editor, monaco) => {
     editorRef.current = editor;
@@ -449,6 +485,103 @@ function Problems() {
               )}
               </>
           )}
+          {view === 'AI Analysis' && (
+              <>
+              {aiLoading ? (
+                <div className="loading">
+                  <Loader messages={["Reading your code...", "Retrieving algorithm context...", "Analysing complexity & optimizations...", "Preparing feedback..."]} />
+                </div>
+              ) : aiError ? (
+                <div className="evaluation-dashboard">
+                  <div className="eval-verdict-banner failed">
+                    <div className="eval-verdict-left">
+                      <FontAwesomeIcon icon={faCircleXmark} className="eval-verdict-icon" />
+                      <div>
+                        <div className="eval-verdict-label">AI Analysis Error</div>
+                        <h1 className="eval-verdict-title">{aiError}</h1>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : aiAnalysis && (
+                <div className="evaluation-dashboard">
+                  <div className={`eval-verdict-banner ${aiAnalysis.score >= 70 ? 'accepted' : 'failed'}`}>
+                    <div className="eval-verdict-left">
+                      <FontAwesomeIcon
+                        icon={aiAnalysis.score >= 70 ? faCircleCheck : faCircleXmark}
+                        className="eval-verdict-icon"
+                      />
+                      <div>
+                        <div className="eval-verdict-label">AI Code Analysis</div>
+                        <h1 className="eval-verdict-title">{aiAnalysis.verdict}</h1>
+                      </div>
+                    </div>
+                    <div className="eval-ring-wrap">
+                      <div className="eval-ring-text">
+                        <strong>{aiAnalysis.score}/100</strong>
+                        <span>Score</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="eval-metrics-grid">
+                    <div className="eval-metric-card">
+                      <div className="eval-metric-head">
+                        <FontAwesomeIcon icon={faClock} />
+                        <span>Time Complexity</span>
+                      </div>
+                      <div className="eval-metric-val">{aiAnalysis.complexity?.time}</div>
+                    </div>
+                    <div className="eval-metric-card">
+                      <div className="eval-metric-head">
+                        <FontAwesomeIcon icon={faCode} />
+                        <span>Space Complexity</span>
+                      </div>
+                      <div className="eval-metric-val">{aiAnalysis.complexity?.space}</div>
+                    </div>
+                    <div className="eval-metric-card">
+                      <div className="eval-metric-head">
+                        <FontAwesomeIcon icon={faCode} />
+                        <span>Language</span>
+                      </div>
+                      <div className="eval-metric-val">{languageName.toUpperCase()}</div>
+                    </div>
+                  </div>
+
+                  <div className="eval-section-card">
+                    <div className="eval-section-header">
+                      <span>Evaluation Summary</span>
+                    </div>
+                    <p style={{ margin: 0, lineHeight: 1.6 }}>{aiAnalysis.message}</p>
+                  </div>
+
+                  {aiAnalysis.complexity?.explanation && (
+                    <div className="eval-section-card">
+                      <div className="eval-section-header">
+                        <span>Complexity Reasoning</span>
+                      </div>
+                      <p style={{ margin: 0, lineHeight: 1.6 }}>{aiAnalysis.complexity.explanation}</p>
+                    </div>
+                  )}
+
+                  {aiAnalysis.optimization && (
+                    <div className="eval-section-card">
+                      <div className="eval-section-header">
+                        <span>Optimization</span>
+                        <span className="eval-section-sub">
+                          {aiAnalysis.optimization.available
+                            ? `${aiAnalysis.optimization.time_complexity} Time · ${aiAnalysis.optimization.space_complexity} Space`
+                            : 'Already optimal'}
+                        </span>
+                      </div>
+                      <p style={{ margin: '0 0 8px 0', fontWeight: 600 }}>{aiAnalysis.optimization.approach}</p>
+                      <p style={{ margin: 0, lineHeight: 1.6 }}>{aiAnalysis.optimization.explanation}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              </>
+          )}
         </div>
       </div>
       <div className="right">
@@ -467,6 +600,15 @@ function Problems() {
             />
           </div>
           <div className="action-buttons">
+            <button
+              className='analyse-btn'
+              onClick={analyseCode}
+              disabled={!hasCode || aiLoading}
+              title={!hasCode ? 'Write some code in the editor first' : 'Analyse your code with AI'}
+            >
+              <FontAwesomeIcon icon={faWandMagicSparkles} />
+              <span>{aiLoading ? 'Analysing...' : 'Analyse My Code'}</span>
+            </button>
             <button className='run-btn' onClick={runprob}>Run</button>
             <button className='submit-btn' onClick={submitprob}>Submit</button>
           </div>
@@ -478,7 +620,7 @@ function Problems() {
           onMount = {handleEditorDidMount}
           defaultValue = {code}
           theme="vs-dark"
-          onChange={(value)=>setCode(value)}
+          onChange={(value)=>setCode(value ?? "")}
         />
         <div className="resizer" onMouseDown={handleMouseDown}></div>
         <div className="tests" style={{ height: `${100 - height}%` }}>
