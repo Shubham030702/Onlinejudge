@@ -4,7 +4,7 @@ from app.rag.config import (
     CHROMA_PERSIST_DIRECTORY,
     COLLECTION_NAME
 )
-
+from app.rag.embeddings import generate_embeddings
 
 def get_collection():
     client = chromadb.PersistentClient(
@@ -36,4 +36,24 @@ def store_embeddings(chunks, embeddings, collection):
         metadatas = metadata
     )
 
-    
+
+def retrieve_documents(query: str, top_k: int = 3):
+    embeddings = generate_embeddings([query]).tolist()
+    collection = get_collection()
+    results = collection.query(
+        query_embeddings=embeddings,
+        n_results = top_k,
+        include = ["documents", "metadatas","distances"]
+    )
+    return results
+
+if __name__ == "__main__":
+    results = retrieve_documents(
+        "How does Dijkstra's algorithm work?"
+    )
+
+    for i in range(len(results["documents"][0])):
+        print("\n--- Result", i + 1, "---")
+        print("Document:", results["documents"][0][i])
+        print("Metadata:", results["metadatas"][0][i])
+        print("Distance:", results["distances"][0][i])
