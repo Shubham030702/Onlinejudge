@@ -213,7 +213,7 @@ Contributors:
 - [jakobkogler](https://github.com/jakobkogler "jakobkogler") (20.62%)
 - [tcNickolas](https://github.com/tcNickolas "tcNickolas") (16.49%)
 - [Morass](https://github.com/Morass "Morass") (11.34%)
-- [adamant-pwn](https://github.com/adamant-pwn "adamant-pwn") (3.09%)
+- [Oleksandr Kulkov](# "Oleksandr Kulkov") (3.09%)
 - [aryamanjain-scifin](https://github.com/aryamanjain-scifin "aryamanjain-scifin") (1.55%)
 - [ChamanAgrawal](https://github.com/ChamanAgrawal "ChamanAgrawal") (1.55%)
 - [RodionGork](https://github.com/RodionGork "RodionGork") (1.55%)

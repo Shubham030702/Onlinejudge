@@ -1,4 +1,3 @@
-
 EVALUATOR_SYSTEM_PROMPT = """
 You are an expert software engineer and programming interviewer.
 

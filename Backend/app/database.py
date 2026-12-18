@@ -1,10 +1,18 @@
 from datetime import datetime
 from typing import Any
 from bson import ObjectId
+import dns.resolver
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from pymongo.errors import ConfigurationError
 
 from app.config import settings
+
+# Fallback to public DNS if the local router refuses SRV/TXT queries for mongodb+srv://
+if dns.resolver.default_resolver is None:
+    dns.resolver.default_resolver = dns.resolver.Resolver()
+for _ns in ("8.8.8.8", "1.1.1.1"):
+    if _ns not in dns.resolver.default_resolver.nameservers:
+        dns.resolver.default_resolver.nameservers.append(_ns)
 
 _client: AsyncIOMotorClient | None = None
 

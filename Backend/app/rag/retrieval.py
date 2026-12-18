@@ -32,13 +32,15 @@ def store_embeddings(chunks, embeddings, collection):
     collection.upsert(
         ids = ids,
         documents = documents,
-        embeddings = embeddings.tolist(),
+        embeddings = embeddings.tolist() if hasattr(embeddings, "tolist") else embeddings,
         metadatas = metadata
     )
 
 
 def retrieve_documents(query: str, top_k: int = 3, max_distance = 0.55):
-    embeddings = generate_embeddings([query]).tolist()
+    embeddings = generate_embeddings([query])
+    if hasattr(embeddings, "tolist"):
+        embeddings = embeddings.tolist()
     collection = get_collection()
     results = collection.query(
         query_embeddings=embeddings,

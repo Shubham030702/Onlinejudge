@@ -254,8 +254,9 @@ With parallel binary search, we search for the answer for all $N$ countries at o
 
 Contributors:
 
-- [adamant-pwn](https://github.com/adamant-pwn "adamant-pwn") (53.75%)
+- [Oleksandr Kulkov](# "Oleksandr Kulkov") (52.08%)
 - [FamALouiz](https://github.com/FamALouiz "FamALouiz") (40.83%)
+- [adamant-pwn](https://github.com/adamant-pwn "adamant-pwn") (1.67%)
 - [jxu](https://github.com/jxu "jxu") (1.25%)
 - [iAngkur](https://github.com/iAngkur "iAngkur") (1.25%)
 - [konstantinosalatzas](https://github.com/konstantinosalatzas "konstantinosalatzas") (0.83%)

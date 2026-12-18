@@ -13,9 +13,11 @@ apscheduler>=3.10.4
 aiosmtplib>=3.0.2
 pytest>=8.3.0
 google-genai
-chromadb 
-sentence-transformers
+chromadb
 beautifulsoup4
 markdownify
 langchain-text-splitters 
 tiktoken
+langchain 
+langchain-core
+langchain-google-genai

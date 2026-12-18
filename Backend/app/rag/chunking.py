@@ -49,5 +49,5 @@ if __name__ == "__main__":
 
     print("Total chunks:", len(chunks))
     print("Total embeddings:", len(embeddings))
-    print("Vector dimensions:", embeddings[0].shape)
+    print("Vector dimensions:", len(embeddings[0]))
     print("Stored records:", collection.count())
