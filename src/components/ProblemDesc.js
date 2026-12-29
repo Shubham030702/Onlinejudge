@@ -5,9 +5,9 @@ import Editor from '@monaco-editor/react';
 import { useLocation } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import Loader from './loader.js'
+import API_URL from '../config';
 
 function Problems() {
-  const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com')
   const [height, setHeight] = useState(50);
   const [status, setstatus] = useState(null);
   const [input, setinput] = useState(null);

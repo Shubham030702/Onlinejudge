@@ -75,6 +75,15 @@
     border-top-right-radius: 3px;
 }
 
+.nav-ai-link {
+    gap: 7px;
+}
+
+.nav-ai-link svg {
+    color: #8b5cf6;
+    font-size: 0.9rem;
+}
+
 .nav-right {
     display: flex;
     align-items: center;

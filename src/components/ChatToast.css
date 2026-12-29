@@ -1,0 +1,119 @@
+.chat-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(19, 23, 38, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 20px rgba(99, 102, 241, 0.22);
+  color: #f4f4f5;
+  cursor: pointer;
+  animation: toastSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both,
+    toastFloat 3.4s ease-in-out 0.6s infinite;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.chat-toast:hover {
+  animation-play-state: paused;
+  transform: translateY(-3px) scale(1.02);
+  border-color: rgba(139, 92, 246, 0.85);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 28px rgba(99, 102, 241, 0.4);
+}
+
+.chat-toast-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  animation: toastIconPulse 2.4s ease-in-out infinite;
+}
+
+.chat-toast-body {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.chat-toast-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.chat-toast-sub {
+  font-size: 0.75rem;
+  color: #a1a1aa;
+}
+
+.chat-toast-arrow {
+  font-size: 0.8rem;
+  color: #a5b4fc;
+  margin-left: 4px;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.chat-toast:hover .chat-toast-arrow {
+  transform: translateX(4px);
+  color: #fff;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastFloat {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 18px rgba(99, 102, 241, 0.22);
+  }
+  50% {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5), 0 0 26px rgba(139, 92, 246, 0.38);
+  }
+}
+
+@keyframes toastIconPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(139, 92, 246, 0);
+  }
+}
+
+.chat-toast-close {
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.chat-toast-close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}

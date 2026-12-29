@@ -3,7 +3,7 @@ import './loginpage.css';
 import { useNavigate } from 'react-router-dom';
 import Loader from './loader';
 
-const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com');
+import API_URL from '../config';
 
 const Login = () => {
   const [email, setEmail] = useState('');

@@ -9,7 +9,7 @@ import {formatTimestamp} from './utils'
 import Loader from './loader.js'
 import CustomDropdown from './CustomDropdown';
 
-const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com')
+import API_URL from '../config';
 
 function Problems() {
   const [height, setHeight] = useState(50);

@@ -2,11 +2,11 @@ import React from 'react';
 import './navbar.css';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faRightFromBracket, faUser } from '@fortawesome/free-solid-svg-icons';
+import { faRightFromBracket, faUser, faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
+import API_URL from '../config';
 
 function Navbar() {
-  const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com')
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -41,6 +41,10 @@ function Navbar() {
           <Link to="/home" className={isActive('/home') ? 'active-link' : ''}>Home</Link>
           <Link to="/contest" className={isActive('/contest') ? 'active-link' : ''}>Contest</Link>
           <Link to="/Leaderboard" className={isActive('/Leaderboard') ? 'active-link' : ''}>Leaderboard</Link>
+          <Link to="/chat" className={`nav-ai-link ${isActive('/chat') ? 'active-link' : ''}`}>
+            <FontAwesomeIcon icon={faWandMagicSparkles} />
+            <span>AI Coach</span>
+          </Link>
         </div>
       </div>
       <div className="nav-right">

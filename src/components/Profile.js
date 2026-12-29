@@ -11,7 +11,7 @@ import './Profile.css';
 import { formatTimestamp } from './utils';
 import Loader from './loader';
 
-const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com');
+import API_URL from '../config';
 
 function Profile() {
   const [userData, setUserData] = useState(null);

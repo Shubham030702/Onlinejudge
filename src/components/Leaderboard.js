@@ -4,7 +4,7 @@ import { faRankingStar, faCrown, faSearch } from '@fortawesome/free-solid-svg-ic
 import './Leaderboard.css';
 import Loader from './loader';
 
-const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com');
+import API_URL from '../config';
 
 const getTier = (rating) => {
   if (rating >= 2000) return { label: 'Grandmaster', cls: 'gm' };

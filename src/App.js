@@ -12,10 +12,10 @@ import ProblemDesc from './components/ProblemDesc';
 import RegisterContest from './components/registerContest';
 import Leaderboard from './components/Leaderboard';
 import ContestUpdate from './components/contestUpdate';
+import Chatbot from './components/Chatbot';
+import ChatToast from './components/ChatToast';
 import { useEffect, useState } from 'react';
-
-const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com')
-
+import API_URL from './config';
 function App() {
   const [Already,setAlready] = useState(false);
 
@@ -41,9 +41,11 @@ function App() {
   },[])
 
   const location = useLocation();
+  const hideChrome = location.pathname === '/' || location.pathname === '/signup';
   return (
     <>
-      {location.pathname !== '/' && location.pathname !== '/signup' && <Navbar />}
+      {!hideChrome && <Navbar />}
+      {!hideChrome && location.pathname !== '/chat' && <ChatToast />}
       {location.pathname === '/' && Already && <Navigate to="/home" replace />}
       <Routes>
         <Route path='/signup' element={<Register />} />
@@ -57,6 +59,7 @@ function App() {
         <Route path='/contestUpdate' element={<ContestUpdate/>} />
         <Route path='/profile' element={<Profile/>}/>
         <Route path='/Leaderboard' element={<Leaderboard/>}/>
+        <Route path='/chat' element={<Chatbot/>}/>
       </Routes>
     </>
   );

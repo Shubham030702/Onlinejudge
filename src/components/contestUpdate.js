@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState } from 'react'
+import API_URL from '../config';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './contestUpdate.css';
 import Loader from './loader';
 
 function ContestUpdate() {
-  const API_URL = process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8000' : 'https://onlinejudge-2.onrender.com')
   const navigate = useNavigate();
   const location = useLocation();
   console.log(location);
