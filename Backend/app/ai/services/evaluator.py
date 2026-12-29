@@ -93,7 +93,7 @@ async def main():
 
     try:
         result = await evaluator.evaluate_code(
-             problem_description="Write a function to search a number in an array.",
+            problem_description="Write a function to search a number in an array.",
             language="python",
             code="def reverse_string(s):\n    return s[::-1]\n"
         )

@@ -37,18 +37,36 @@ def store_embeddings(chunks, embeddings, collection):
     )
 
 
-def retrieve_documents(query: str, top_k: int = 3, max_distance = 0.55):
+def retrieve_documents(query: str, top_k: int = 3, max_distance: float = 0.55):
     embeddings = generate_embeddings([query])
+
     if hasattr(embeddings, "tolist"):
         embeddings = embeddings.tolist()
+
     collection = get_collection()
+
     results = collection.query(
         query_embeddings=embeddings,
-        n_results = top_k,
-        include = ["documents", "metadatas","distances"]
+        n_results=top_k,
+        include=["documents", "metadatas", "distances"]
     )
-    return results
 
+    documents = results["documents"][0]
+    metadatas = results["metadatas"][0]
+    distances = results["distances"][0]
+
+    filtered = [
+        (doc, metadata, distance)
+        for doc, metadata, distance in zip(documents, metadatas, distances)
+        if distance <= max_distance
+    ]
+
+    results["documents"] = [[item[0] for item in filtered]]
+    results["metadatas"] = [[item[1] for item in filtered]]
+    results["distances"] = [[item[2] for item in filtered]]
+
+    return results
+    
 def build_context(results):
     documents = results["documents"][0]
     context = "\n\n---\n\n".join(documents)

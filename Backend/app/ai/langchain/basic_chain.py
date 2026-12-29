@@ -1,34 +1,15 @@
-import os
-from dotenv import load_dotenv
+import asyncio
 
-load_dotenv()
-
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.prompts import ChatPromptTemplate
-from app.ai.prompts.evaluator import EVALUATOR_SYSTEM_PROMPT
-
-# 1. Create a prompt template
-prompt = ChatPromptTemplate.from_messages([
-    ("system", "You are a helpful assistant."),
-    ("human", "{question}")
-])
-# 2. Initialize Gemini
-
-gemini = ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL"),
-    google_api_key=os.getenv("GEMINI_API_KEY"))
-
-# 3. Connect prompt and model using LCEL
-
-output = prompt | gemini 
+from app.ai.langchain.tool_calling import tool_calling
 
 
-# 4. Invoke the chain with:
-# question = "Explain binary search"
+async def main():
+    question = "Fetch the problem details for problem ID 6a4a55fa709135dce48b3d11. and provide the solution too..."
+
+    response = await tool_calling(question)
+
+    print("Final response:", response.content)
 
 
 if __name__ == "__main__":
-    result = output.invoke({
-    "question": "Explain binary search in two sentences."
-    })
-
-    print(result.content)
+    asyncio.run(main())
