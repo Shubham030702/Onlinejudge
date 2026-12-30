@@ -1,8 +1,10 @@
 import base64
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends
+from collections import Counter
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+import re
 
 from app.database import get_db, serialize_doc, to_object_id
 from app.services.judge0 import CodeSubmission
@@ -60,10 +62,17 @@ async def _evaluate_test_cases(
 
 
 @router.get("/api/problems")
-async def get_problems(session_user: dict = Depends(is_logged_in)):
+async def get_problems(
+    limit: int | None = Query(default=None, ge=1, le=200),
+    cursor: str | None = Query(default=None),
+    difficulty: str = Query(default="All"),
+    topic: str = Query(default="All"),
+    status: str = Query(default="All"),
+    search: str | None = Query(default=None),
+    session_user: dict = Depends(is_logged_in),
+):
     db = get_db()
     try:
-        problems = [doc async for doc in db["problems"].find({"contestOnly": False})]
         uid = to_object_id(session_user["id"])
         userdata = await db["users"].find_one({"_id": uid}) if uid else None
 
@@ -74,12 +83,83 @@ async def get_problems(session_user: dict = Depends(is_logged_in)):
             for item in submissions
             if item.get("Problem") and item.get("Status") in ("Accepted", "accepted")
         ]
-        if not problems:
+        solved_set = set(solved)
+        attempted_set = set(attempted)
+
+        all_public = [doc async for doc in db["problems"].find({"contestOnly": False}).sort("_id", 1)]
+        if not all_public:
             return JSONResponse(status_code=404, content={"message": "No problems found"})
+
+        # Overall stats & topic counts across all public problems
+        stats = {
+            "total": len(all_public),
+            "solved": 0,
+            "Easy": {"total": 0, "solved": 0},
+            "Medium": {"total": 0, "solved": 0},
+            "Hard": {"total": 0, "solved": 0},
+        }
+        topic_counter: Counter[str] = Counter()
+        for prob in all_public:
+            pid_str = str(prob["_id"])
+            is_solved = pid_str in solved_set
+            if is_solved:
+                stats["solved"] += 1
+            diff = prob.get("difficulty")
+            if diff in ("Easy", "Medium", "Hard"):
+                stats[diff]["total"] += 1
+                if is_solved:
+                    stats[diff]["solved"] += 1
+            for t in prob.get("topics") or []:
+                if t:
+                    topic_counter[t] += 1
+
+        topic_counts = [
+            {"name": name, "count": count}
+            for name, count in topic_counter.most_common()
+        ]
+
+        # Apply optional filters
+        filtered = all_public
+        if difficulty and difficulty != "All":
+            filtered = [p for p in filtered if p.get("difficulty") == difficulty]
+        if topic and topic != "All":
+            filtered = [p for p in filtered if topic in (p.get("topics") or [])]
+        if status == "Solved":
+            filtered = [p for p in filtered if str(p["_id"]) in solved_set or str(p["_id"]) in attempted_set]
+        elif status == "Unsolved":
+            filtered = [p for p in filtered if str(p["_id"]) not in solved_set and str(p["_id"]) not in attempted_set]
+        if search and search.strip():
+            pattern = re.compile(re.escape(search.strip()), re.IGNORECASE)
+            filtered = [
+                p for p in filtered
+                if pattern.search(p.get("problemName") or "")
+                or any(pattern.search(t) for t in (p.get("topics") or []))
+            ]
+
+        # Apply optional cursor pagination
+        has_more = False
+        next_cursor = None
+        if cursor:
+            cursor_oid = to_object_id(cursor)
+            if cursor_oid is not None:
+                filtered = [p for p in filtered if p["_id"] > cursor_oid]
+
+        if limit is not None:
+            has_more = len(filtered) > limit
+            page = filtered[:limit]
+            if has_more and page:
+                next_cursor = str(page[-1]["_id"])
+        else:
+            page = filtered
+
         return {
-            "problems": serialize_doc(problems),
+            "problems": serialize_doc(page),
             "attempted": attempted,
             "solved": solved,
+            "stats": stats,
+            "topicCounts": topic_counts,
+            "nextCursor": next_cursor,
+            "hasMore": has_more,
         }
     except Exception as exc:
         return JSONResponse(status_code=500, content={"message": str(exc)})

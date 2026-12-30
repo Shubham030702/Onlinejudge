@@ -6,17 +6,16 @@ from app.rag.config import (
 )
 from app.rag.embeddings import generate_embeddings
 
-def get_collection():
+def get_collection(collection_name: str = COLLECTION_NAME):
     client = chromadb.PersistentClient(
         path=CHROMA_PERSIST_DIRECTORY
     )
 
     collection = client.get_or_create_collection(
-        name=COLLECTION_NAME
+        name=collection_name
     )
 
     return collection
-
 
 def store_embeddings(chunks, embeddings, collection):
 

@@ -1,0 +1,1 @@
+INTERVIEW_COLLECTION_NAME = "interview_problems"

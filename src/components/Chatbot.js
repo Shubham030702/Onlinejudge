@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faPaperPlane,
@@ -8,7 +10,10 @@ import {
   faUser,
   faCompass,
   faTrash,
+  faComments,
+  faChevronRight,
 } from '@fortawesome/free-solid-svg-icons';
+import API_URL from '../config';
 import './Chatbot.css';
 
 const SUGGESTED_PROMPTS = [
@@ -18,107 +23,176 @@ const SUGGESTED_PROMPTS = [
   'Give me a mock medium-hard Trees interview question',
 ];
 
-const buildDemoReply = (prompt) => {
-  const lower = prompt.toLowerCase();
-
-  if (lower.includes('google')) {
-    return (
-      `Here is a focused **Google DSA Interview Prep** plan:\n\n` +
-      `1. **High-Frequency Topics**\n` +
-      `   • Graphs & BFS/DFS (shortest path, topological sort, Union-Find)\n` +
-      `   • Dynamic Programming (1D/2D DP, intervals, state transitions)\n` +
-      `   • Trees & Tries (LCA, serialization, prefix trees)\n` +
-      `   • Binary Search on Answer, Sliding Window & Monotonic Stack\n\n` +
-      `2. **4-Week Routine**\n` +
-      `   • Week 1: Arrays, Hashing, Two Pointers, Binary Search\n` +
-      `   • Week 2: Trees, Tries, Heaps, Backtracking\n` +
-      `   • Week 3: Graphs (BFS/DFS, Dijkstra, Union-Find)\n` +
-      `   • Week 4: Dynamic Programming + 45-min timed mocks`
-    );
-  }
-
-  if (lower.includes('dynamic programming') || lower.includes('2-week') || lower.includes('study plan')) {
-    return (
-      `Here is a **2-Week Dynamic Programming & Graphs Study Plan**:\n\n` +
-      `**Week 1 — Dynamic Programming**\n` +
-      `• Days 1–2: 1D DP (Climbing Stairs, House Robber, Coin Change)\n` +
-      `• Days 3–4: 2D Grid & String DP (Unique Paths, LCS, Edit Distance)\n` +
-      `• Days 5–6: Knapsack & Subsequence DP (Partition Equal Subset, LIS)\n` +
-      `• Day 7: Timed review (2 medium + 1 hard)\n\n` +
-      `**Week 2 — Graphs**\n` +
-      `• Days 8–9: BFS/DFS & Connected Components (Number of Islands, Clone Graph)\n` +
-      `• Days 10–11: Topological Sort & Cycle Detection (Course Schedule I & II)\n` +
-      `• Days 12–13: Shortest Paths & DSU (Dijkstra, Network Delay Time, Redundant Connection)\n` +
-      `• Day 14: Mixed Graph + DP mock round`
-    );
-  }
-
-  if (lower.includes('binary search') || lower.includes('sliding window')) {
-    return (
-      `Top **Binary Search & Sliding Window** patterns to master:\n\n` +
-      `**Binary Search Patterns**\n` +
-      `1. **Lower / Upper Bound** — First/last occurrence in sorted arrays\n` +
-      `2. **Rotated Sorted Array** — Identify the sorted half before discarding\n` +
-      `3. **Binary Search on Answer** — Minimize max / maximize min (Koko Eating Bananas, Split Array Largest Sum)\n\n` +
-      `**Sliding Window Patterns**\n` +
-      `1. **Fixed-Size Window** — Max sum / averages of size k\n` +
-      `2. **Variable Window + HashMap** — Longest substring without repeating chars\n` +
-      `3. **At-Most-K Trick** — Exactly K distinct = atMost(K) − atMost(K − 1)`
-    );
-  }
-
-  if (lower.includes('tree') || lower.includes('mock')) {
-    return (
-      `**Mock Interview Question (Medium–Hard Trees):**\n\n` +
-      `**Problem:** *Maximum Path Sum Between Any Two Nodes*\n` +
-      `Given the \`root\` of a binary tree where each node has an integer value (possibly negative), return the maximum sum of any non-empty path.\n\n` +
-      `**How to approach in an interview:**\n` +
-      `1. Clarify whether a path can start and end at any node (yes, must be connected without revisiting nodes).\n` +
-      `2. Use post-order DFS: at each node, compute \`max(0, leftGain)\` and \`max(0, rightGain)\`.\n` +
-      `3. Update global answer with \`node.val + leftGain + rightGain\`, and return \`node.val + max(leftGain, rightGain)\` to the parent.\n` +
-      `4. **Complexity:** \`O(N)\` time, \`O(H)\` recursion stack space.`
-    );
-  }
-
-  return (
-    `Got it! For **"${prompt}"**, here is a structured approach:\n\n` +
-    `• **Clarify constraints & edge cases** (empty input, duplicates, negative values).\n` +
-    `• **State a brute-force baseline** and its time/space complexity.\n` +
-    `• **Optimize** using the right data structure or pattern (HashMap, Two Pointers, Heap, DP, or Graph traversal).\n` +
-    `• **Dry-run** on a small test case before coding.`
-  );
-};
-
 
 function Chatbot() {
+  const navigate = useNavigate();
+  const [conversations, setConversations] = useState([]);
+  const [activeConversationId, setActiveConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState(null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const sendMessage = (textOverride) => {
-    const text = (textOverride ?? input).trim();
-    if (!text || isTyping) return;
+  useEffect(() => {
+    const fetchConversations = async () => {
+      try {
+        const res = await fetch(`${API_URL}/interview-prep/get_conversations`, {
+          method: 'GET',
+          credentials: 'include',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        setConversations(data.conversations || []);
+      } catch (err) {
+        console.error('Failed to load conversations:', err);
+      }
+    };
+    fetchConversations();
+  }, []);
 
-    const userMsg = { id: Date.now(), role: 'user', content: text };
+  const createConversation = async (title = 'New Chat', resetMessages = true) => {
+    setError(null);
+    try {
+      const res = await fetch(`${API_URL}/interview-prep/conversation`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title }),
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to create conversation (${res.status})`);
+      }
+      const data = await res.json();
+      const newConv = { _id: data.conversation_id, title };
+      setConversations((prev) => [newConv, ...prev]);
+      setActiveConversationId(data.conversation_id);
+      if (resetMessages) {
+        setMessages([]);
+        setInput('');
+      }
+      return data.conversation_id;
+    } catch (err) {
+      console.error('Failed to create conversation:', err);
+      setError('Could not create a new conversation. Please try again.');
+      return null;
+    }
+  };
+
+  const selectConversation = async (convId) => {
+    setActiveConversationId(convId);
+    setError(null);
+    try {
+      const res = await fetch(`${API_URL}/interview-prep/${convId}/get_conversation`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to load conversation (${res.status})`);
+      }
+      const data = await res.json();
+      const loaded = (data.messages || []).map((m, idx) => ({
+        id: m.id || m._id || `${convId}-${idx}`,
+        role: m.role,
+        content: m.message ?? m.content ?? '',
+        problems: m.problems || [],
+      }));
+      setMessages(loaded);
+    } catch (err) {
+      console.error('Failed to load messages:', err);
+      setError('Could not load conversation messages.');
+    }
+  };
+
+  const fetchProblemsByIds = async (problemIds = []) => {
+    if (!Array.isArray(problemIds) || problemIds.length === 0) return [];
+    const results = await Promise.all(
+      problemIds.map(async (pid) => {
+        try {
+          const res = await fetch(`${API_URL}/api/problem/${pid}`, {
+            method: 'GET',
+            credentials: 'include',
+          });
+          if (!res.ok) return null;
+          return await res.json();
+        } catch {
+          return null;
+        }
+      })
+    );
+    return results.filter(Boolean);
+  };
+
+  const sendMessage = async (textOverride) => {
+    const text = (textOverride ?? input).trim();
+    if (!text || isTyping || isSending) return;
+
+    const userMsg = {
+      id: Date.now(),
+      role: 'user',
+      content: text,
+    };
     setMessages((prev) => [...prev, userMsg]);
     if (!textOverride) setInput('');
+    setIsSending(true);
     setIsTyping(true);
+    setError(null);
+    try {
+      let convId = activeConversationId;
+      if (!convId) {
+        const autoTitle = text.length > 40 ? `${text.slice(0, 40)}...` : text;
+        convId = await createConversation(autoTitle, false);
+        if (!convId) return;
+      }
 
-    setTimeout(() => {
-      const botMsg = {
-        id: Date.now() + 1,
-        role: 'assistant',
-        content: buildDemoReply(text),
-      };
-      setMessages((prev) => [...prev, botMsg]);
+      const res = await fetch(`${API_URL}/interview-prep/saveMessage`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          conversation_id: convId,
+          content: text,
+          role: 'user',
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to send message (${res.status})`);
+      }
+      const data = await res.json();
+
+      if (data?.assistant_message?.content) {
+        const problems =
+          data.assistant_message.problems && data.assistant_message.problems.length > 0
+            ? data.assistant_message.problems
+            : await fetchProblemsByIds(data.assistant_message.problem_ids);
+
+        const assistantMsg = {
+          id: data.assistant_message.id || Date.now() + 1,
+          role: data.assistant_message.role || 'assistant',
+          content: data.assistant_message.content,
+          problems,
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+      }
+
+      setConversations((prev) => {
+        const idx = prev.findIndex((c) => c._id === convId);
+        if (idx <= 0) return prev;
+        const updated = { ...prev[idx], updated_at: new Date().toISOString() };
+        return [updated, ...prev.slice(0, idx), ...prev.slice(idx + 1)];
+      });
+    } catch (err) {
+      console.error('Failed to save message:', err);
+      setError('Failed to send message. Please try again.');
+    } finally {
       setIsTyping(false);
-    }, 550);
-    console.log(messages)
+      setIsSending(false);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -129,9 +203,11 @@ function Chatbot() {
   };
 
   const startNewChat = () => {
+    setActiveConversationId(null);
     setMessages([]);
     setInput('');
     setIsTyping(false);
+    setError(null);
   };
 
   const deleteMessage = (id) => {
@@ -141,10 +217,41 @@ function Chatbot() {
   return (
     <div className="chatbot-page">
       <aside className="chatbot-sidebar">
-        <button className="chatbot-new-btn" onClick={startNewChat}>
+        <button className="chatbot-new-btn" onClick={() => createConversation('New Chat')}>
           <FontAwesomeIcon icon={faPlus} />
-          <span>New Chat</span>
+          <span>Create New Conversation</span>
         </button>
+
+        {conversations.length > 0 && (
+          <div className="chatbot-sidebar-section">
+            <div className="chatbot-sidebar-header">
+              <div className="chatbot-sidebar-label">
+                <FontAwesomeIcon icon={faComments} />
+                <span>Conversations</span>
+              </div>
+              <button
+                type="button"
+                className="chatbot-inline-new-btn"
+                onClick={startNewChat}
+                title="Start a new chat"
+              >
+                <FontAwesomeIcon icon={faPlus} />
+                <span>New Chat</span>
+              </button>
+            </div>
+            <div className="chatbot-conv-list">
+              {conversations.map((conv) => (
+                <button
+                  key={conv._id}
+                  className={`chatbot-conv-item ${activeConversationId === conv._id ? 'active' : ''}`}
+                  onClick={() => selectConversation(conv._id)}
+                >
+                  {conv.title || 'New Chat'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="chatbot-sidebar-section">
           <div className="chatbot-sidebar-label">
@@ -215,7 +322,52 @@ function Chatbot() {
                   <FontAwesomeIcon icon={msg.role === 'user' ? faUser : faRobot} />
                 </div>
                 <div className="chatbot-bubble">
-                  <pre className="chatbot-text">{msg.content}</pre>
+                  {msg.role === 'assistant' && msg.problems && msg.problems.length > 0 && (
+                    <div className="chatbot-problems">
+                      <div className="chatbot-problems-label">Recommended Problems</div>
+                      <div className="chatbot-problems-grid">
+                        {msg.problems.map((prob) => {
+                          const diffClass = (prob.difficulty || 'medium').toLowerCase();
+                          return (
+                            <button
+                              key={prob._id}
+                              type="button"
+                              className="chatbot-problem-card"
+                              onClick={() =>
+                                navigate(`/problems/${prob._id}`, {
+                                  state: { problemData: prob },
+                                })
+                              }
+                            >
+                              <div className="chatbot-problem-top">
+                                <span className="chatbot-problem-name">{prob.problemName}</span>
+                                <span className={`chatbot-problem-diff ${diffClass}`}>
+                                  {prob.difficulty}
+                                </span>
+                              </div>
+                              {prob.topics && prob.topics.length > 0 && (
+                                <div className="chatbot-problem-topics">
+                                  {prob.topics.slice(0, 3).map((t, i) => (
+                                    <span key={i} className="chatbot-problem-topic">
+                                      {t}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              <FontAwesomeIcon icon={faChevronRight} className="chatbot-problem-arrow" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  {msg.role === 'assistant' ? (
+                    <div className="chatbot-markdown">
+                      <ReactMarkdown>{msg.content}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    <pre className="chatbot-text">{msg.content}</pre>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -242,6 +394,11 @@ function Chatbot() {
               </div>
             </div>
           )}
+          {error && (
+            <div className="chatbot-error" role="alert">
+              {error}
+            </div>
+          )}
           <div ref={bottomRef} />
         </div>
 
@@ -257,7 +414,7 @@ function Chatbot() {
             <button
               className="chatbot-send-btn"
               onClick={() => sendMessage()}
-              disabled={!input.trim() || isTyping}
+              disabled={!input.trim() || isTyping || isSending}
               title="Send prompt"
             >
               <FontAwesomeIcon icon={faPaperPlane} />
